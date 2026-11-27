@@ -49,3 +49,4 @@ From source: `cmake -S . -B build -G Ninja && cmake --build build && build/image
 | Ctrl+Z | Undo the last crop, resize, rotation or flip |
 | L / R, H / V | Rotate left / right, flip horizontal / vertical |
 | Ctrl+O / Ctrl+S / Ctrl+Shift+S | Open / save (asks to confirm) / save as |
+| Ctrl+P | Print the image (or the selection) with the system print dialog, shrunk to fit the page |

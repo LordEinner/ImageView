@@ -14,6 +14,9 @@
 #include <QMenu>
 #include <QMessageBox>
 #include <QMimeData>
+#include <QPainter>
+#include <QPrintDialog>
+#include <QPrinter>
 #include <QScreen>
 #include <QStandardPaths>
 #include <QStatusBar>
@@ -150,6 +153,8 @@ MainWindow::MainWindow(const QString &path, QWidget *parent) : QMainWindow(paren
     }
 }
 
+MainWindow::~MainWindow() = default;
+
 // --- toolbar ---------------------------------------------------------------
 
 void MainWindow::buildToolbar()
@@ -193,6 +198,7 @@ void MainWindow::buildToolbar()
     action("open", "Open", [this] { openDialog(); }, QKeySequence::Open, {}, false);
     action("save", "Save", [this] { save(); }, QKeySequence::Save);
     action("save-as", "Save As", [this] { saveAs(); }, QKeySequence::SaveAs);
+    action("print", "Print", [this] { print(); }, QKeySequence::Print);
     bar->addSeparator();
     action("previous", "Previous Image", [this] { navigate(-1); }, {}, "Left", false);
     action("next", "Next Image", [this] { navigate(1); }, {}, "Right", false);
@@ -239,6 +245,8 @@ void MainWindow::showContextMenu(QPoint pos)
     menu.addSeparator();
     for (const char *name : {"rotate-left", "rotate-right", "flip-horizontal", "flip-vertical"})
         menu.addAction(m_actions[name]);
+    menu.addSeparator();
+    menu.addAction(m_actions["print"]);
     menu.addSeparator();
     if (m_actions["delete"]->isEnabled()) {
         menu.addAction(m_actions["delete"]);
@@ -550,6 +558,58 @@ void MainWindow::write(const QImage &img, const QString &path, int quality)
     updateTitle();
     updateStatus();
     statusBar()->showMessage(QString("Saved %1").arg(path), 3000);
+}
+
+// Prints the image, or the selection when one is chosen in the dialog, at
+// its own resolution (96 dpi when the file has none), shrunk to fit the page
+// and centered. Uses the system print dialog: native on Windows, CUPS on Linux.
+void MainWindow::print()
+{
+    if (!m_canvas->hasImage())
+        return;
+    if (!m_printer)
+        m_printer = std::make_unique<QPrinter>(QPrinter::HighResolution);
+    QPrinter &printer = *m_printer;
+    const QImage full = m_canvas->image();
+    const QRect sel = m_canvas->selection();
+    const QSize shape = sel.isEmpty() ? full.size() : sel.size();
+    printer.setPageOrientation(shape.width() > shape.height() ? QPageLayout::Landscape : QPageLayout::Portrait);
+    printer.setDocName(QFileInfo(m_path).fileName());
+    printer.setFromTo(0, 0);
+
+    QPrintDialog dlg(&printer, this);
+    dlg.setWindowTitle("Print");
+    dlg.setOption(QAbstractPrintDialog::PrintPageRange, false);
+    dlg.setOption(QAbstractPrintDialog::PrintCurrentPage, false);
+    dlg.setOption(QAbstractPrintDialog::PrintSelection, !sel.isEmpty());
+    printer.setPrintRange(sel.isEmpty() ? QPrinter::AllPages : QPrinter::Selection);
+    if (dlg.exec() != QDialog::Accepted)
+        return;
+
+    const QImage img = printer.printRange() == QPrinter::Selection && !sel.isEmpty() ? full.copy(sel) : full;
+    QPainter painter;
+    if (!painter.begin(&printer)) {
+        QMessageBox::critical(this, "Print failed", "Could not start printing.");
+        return;
+    }
+    // The painter's origin is the top left of the printable area.
+    const QSizeF area = printer.pageRect(QPrinter::DevicePixel).size();
+    const double dpi = printer.resolution();
+    auto imageDpi = [](int dotsPerMeter) { return dotsPerMeter > 0 ? dotsPerMeter * 0.0254 : 96.0; };
+    QSizeF size(img.width() * dpi / imageDpi(img.dotsPerMeterX()), img.height() * dpi / imageDpi(img.dotsPerMeterY()));
+    if (size.width() > area.width() || size.height() > area.height())
+        size.scale(area, Qt::KeepAspectRatio);
+    const QRectF target(QPointF((area.width() - size.width()) / 2, (area.height() - size.height()) / 2), size);
+    painter.setRenderHint(QPainter::SmoothPixmapTransform);
+    painter.drawImage(target, img);
+    if (!painter.end()) {
+        QMessageBox::critical(this, "Print failed", "Could not finish printing.");
+        return;
+    }
+    statusBar()->showMessage(QString("Sent %1 to %2").arg(printer.docName(),
+                                                          printer.outputFileName().isEmpty() ? printer.printerName()
+                                                                                             : printer.outputFileName()),
+                             4000);
 }
 
 // --- editing ---------------------------------------------------------------

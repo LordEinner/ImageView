@@ -6,10 +6,12 @@
 #include <QMainWindow>
 #include <deque>
 #include <functional>
+#include <memory>
 #include <optional>
 
 class ImageCanvas;
 class QLabel;
+class QPrinter;
 class QToolBar;
 class ZoomField;
 
@@ -19,6 +21,7 @@ public:
     static constexpr const char *AppName = "ImageView";
 
     explicit MainWindow(const QString &path = QString(), QWidget *parent = nullptr);
+    ~MainWindow() override;
 
     void openPath(const QString &path, std::optional<QStringList> files = std::nullopt);
     void navigate(int step);
@@ -41,6 +44,7 @@ private:
     void saveAs();
     int fileQuality() const;
     void write(const QImage &img, const QString &path, int quality);
+    void print();
 
     void edit(const std::function<QImage(const QImage &)> &transform);
     void undo();
@@ -63,6 +67,8 @@ private:
     qsizetype m_savedDepth = 0;
     bool m_wasMaximized = false;
     int m_quality;
+    // Kept so the chosen printer and its settings carry over to the next print.
+    std::unique_ptr<QPrinter> m_printer;
 
     ImageCanvas *m_canvas;
     QLabel *m_status;

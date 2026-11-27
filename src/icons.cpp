@@ -18,6 +18,8 @@ const QHash<QString, QString> &shapes()
         {"save", Floppy + R"(<path d="M7 21v-7h10v7"/>)"},
         {"save-as", R"(<path d="M12 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v3"/><path d="M7 3v5h8V3"/>)"
                     R"(<path d="M7 21v-7h5"/><path d="M14 22v-2.5l5.5-5.5 2.5 2.5-5.5 5.5z"/>)"},
+        {"print", R"(<path d="M6 9V3h12v6"/><rect x="6" y="14" width="12" height="7"/>)"
+                  R"(<path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>)"},
         {"previous", R"(<path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/>)"},
         {"next", R"(<path d="M5 12h14"/><path d="M12 5l7 7-7 7"/>)"},
         {"delete", R"(<path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/>)"

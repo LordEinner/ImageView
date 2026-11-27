@@ -5,7 +5,7 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE Release)
 endif()
 
-find_package(Qt6 6.9 REQUIRED COMPONENTS Widgets Svg)
+find_package(Qt6 6.9 REQUIRED COMPONENTS Widgets Svg PrintSupport)
 qt_standard_project_setup()
 
 qt_add_executable(imageview
@@ -22,7 +22,7 @@ qt_add_resources(imageview "resources" PREFIX "/" BASE src FILES src/icon.svg)
 
 target_compile_features(imageview PRIVATE cxx_std_20)
 target_compile_definitions(imageview PRIVATE QT_NO_KEYWORDS)
-target_link_libraries(imageview PRIVATE Qt6::Widgets Qt6::Svg)
+target_link_libraries(imageview PRIVATE Qt6::Widgets Qt6::Svg Qt6::PrintSupport)
 
 if(MSVC)
     # Sources are UTF-8 (×, — in UI strings).

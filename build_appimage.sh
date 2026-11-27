@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds ImageView-x86_64.AppImage. Requires CMake, a C++20 compiler, the Qt 6
-# Widgets/Svg development files and appimagetool on PATH. Install KImageFormats
+# Widgets/Svg/PrintSupport development files and appimagetool on PATH. Install KImageFormats
 # (kf6-kimageformats / kimageformats6) first for AVIF, JPEG XL, PSD etc.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -9,7 +9,7 @@ cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build
 
 QT_PLUGINS=$(qtpaths6 --query QT_INSTALL_PLUGINS 2>/dev/null || qtpaths --query QT_INSTALL_PLUGINS)
-PLUGIN_DIRS=(platforms platformthemes platforminputcontexts imageformats iconengines xcbglintegrations
+PLUGIN_DIRS=(platforms platformthemes platforminputcontexts imageformats iconengines xcbglintegrations printsupport
              wayland-shell-integration wayland-decoration-client wayland-graphics-integration-client)
 # Libraries every desktop provides, or that must match the host's drivers.
 EXCLUDE='^(ld-linux|libc|libm|libdl|libpthread|librt|libresolv|libutil|libnsl|libanl|libmvec|libstdc\+\+|libgcc_s|libGL|libGLX|libGLdispatch|libEGL|libOpenGL|libgbm|libdrm|libX11|libX11-xcb|libxcb|libxcb-.*|libfontconfig|libfreetype|libharfbuzz|libz|libexpat|libdbus-1|libsystemd|libudev|libwayland-.*)\.so'
